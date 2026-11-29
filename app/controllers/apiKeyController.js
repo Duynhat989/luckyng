@@ -180,30 +180,46 @@ exports.list = async (req, res) => {
   try {
     scheduleFlushUsageNow();
     const today = getTodayInVietnam();
+    const { ensureV3TaskResultSchema } = require("../bootstrap/ensureV3TaskResultSchema");
+    await ensureV3TaskResultSchema().catch(() => {});
+
     const keys = await dbQueue.add(() =>
       ApiKey.findAll({
-      where: { userId: req.user.id },
-      include: [
-        {
-          model: User,
-          as: "owner",
-          attributes: ["id", "name", "email", "phone"],
-        },
-      ],
-      order: [["createdAt", "DESC"]],
+        where: { userId: req.user.id },
+        include: [
+          {
+            model: User,
+            as: "owner",
+            attributes: ["id", "name", "email", "phone"],
+          },
+        ],
+        order: [["createdAt", "DESC"]],
       })
     );
 
     const ids = keys.map((k) => k.id);
-    const usages =
+    const dateRange = [
+      new Date(`${today}T00:00:00+07:00`),
+      new Date(`${today}T23:59:59.999+07:00`),
+    ];
+
+    const v3Counts =
       ids.length === 0
         ? []
         : await dbQueue.add(() =>
-            ApiKeyDailyUsage.findAll({
-              where: { apiKeyId: { [Op.in]: ids }, statDate: today },
+            V3TaskResult.findAll({
+              where: {
+                apiKeyId: { [Op.in]: ids },
+                createdAt: { [Op.between]: dateRange },
+              },
+              attributes: ["apiKeyId", [fn("COUNT", "*"), "cnt"]],
+              group: ["apiKeyId"],
+              raw: true,
             })
           );
-    const usageMap = Object.fromEntries(usages.map((u) => [u.apiKeyId, u.requestCount]));
+    const v3Map = Object.fromEntries(
+      v3Counts.map((u) => [u.apiKeyId, parseInt(u.cnt, 10) || 0])
+    );
 
     const data = keys.map((k) => ({
       id: k.id,
@@ -214,7 +230,7 @@ exports.list = async (req, res) => {
       status: k.status,
       createdAt: k.createdAt,
       owner: k.owner,
-      todayUsage: getLiveUsageCount(k.id, today) ?? usageMap[k.id] ?? 0,
+      todayUsage: getLiveUsageCount(k.id, today) ?? v3Map[k.id] ?? 0,
     }));
 
     const quota = await getQuotaPayload();
@@ -437,17 +453,13 @@ exports.statsByKeyDay = async (req, res) => {
       return merged.get(k);
     };
 
-    for (const row of usageRows) {
-      const item = touch(row.apiKeyId, row.statDate);
-      item.requestCount = parseInt(row.requestCount, 10) || 0;
-    }
-
     for (const row of v3Rows) {
       if (row.apiKeyId == null) continue;
       const statDate = vnDate(row.createdAt);
       if (statDate < dateFrom || statDate > dateTo) continue;
       const item = touch(row.apiKeyId, statDate);
       item.resultCount += 1;
+      item.requestCount += 1;
       if (row.status === "success") item.successCount += 1;
       else if (row.status === "failed") item.failedCount += 1;
       else if (row.status === "error") item.errorCount += 1;

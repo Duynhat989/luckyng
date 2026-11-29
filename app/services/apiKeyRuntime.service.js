@@ -1,5 +1,7 @@
+const { Op } = require("sequelize");
 const { ApiKey } = require("../models/apiKeyModel");
 const { ApiKeyDailyUsage } = require("../models/apiKeyUsageModel");
+const { V3TaskResult } = require("../models/v3TaskResultModel");
 const { User } = require("../models/userModel");
 const { getTodayInVietnam } = require("../utils/date");
 const { dbQueue } = require("../utils/dbQueue");
@@ -94,14 +96,23 @@ function scheduleBaselineLoad(apiKeyId, statDate, userId) {
 
   dbQueue
     .add(async () => {
-      const row = await ApiKeyDailyUsage.findOne({
-        where: { apiKeyId, statDate },
+      const { ensureV3TaskResultSchema } = require("../bootstrap/ensureV3TaskResultSchema");
+      await ensureV3TaskResultSchema().catch(() => {});
+      const count = await V3TaskResult.count({
+        where: {
+          apiKeyId,
+          createdAt: {
+            [Op.between]: [
+              new Date(`${statDate}T00:00:00+07:00`),
+              new Date(`${statDate}T23:59:59.999+07:00`),
+            ],
+          },
+        },
       });
       const state = usageByKeyDay.get(k);
       if (!state) return;
-      const dbCount = row ? row.requestCount : 0;
-      if (dbCount > state.base) {
-        state.base = dbCount;
+      if (count > state.base) {
+        state.base = count;
       }
     })
     .catch((err) => {
@@ -221,6 +232,7 @@ function scheduleFlushUsageNow() {
 function warmKeyCache() {
   dbQueue
     .add(async () => {
+      const today = getTodayInVietnam();
       const keys = await ApiKey.findAll({
         where: { status: STATUS_ON },
         include: [{ model: User, as: "owner", attributes: ["id", "role", "status"] }],
@@ -230,6 +242,37 @@ function warmKeyCache() {
         if (data) setCachedKey(data.keyValue, data);
       }
       console.log(`[apiKeyRuntime] warmed ${keys.length} API key(s) in cache`);
+
+      const keyIds = keys.map((k) => k.id);
+      if (keyIds.length > 0) {
+        const { ensureV3TaskResultSchema } = require("../bootstrap/ensureV3TaskResultSchema");
+        await ensureV3TaskResultSchema().catch(() => {});
+        const dateRange = [
+          new Date(`${today}T00:00:00+07:00`),
+          new Date(`${today}T23:59:59.999+07:00`),
+        ];
+        const rows = await V3TaskResult.findAll({
+          where: {
+            apiKeyId: { [Op.in]: keyIds },
+            createdAt: { [Op.between]: dateRange },
+          },
+          attributes: ["apiKeyId", [V3TaskResult.sequelize.fn("COUNT", "*"), "cnt"]],
+          group: ["apiKeyId"],
+          raw: true,
+        });
+
+        for (const row of rows) {
+          const k = usageMapKey(row.apiKeyId, today);
+          const count = parseInt(row.cnt, 10) || 0;
+          const user = keys.find((key) => key.id === row.apiKeyId);
+          usageByKeyDay.set(k, {
+            base: count,
+            pending: 0,
+            userId: user ? user.userId : 0,
+          });
+          baselineScheduled.add(k);
+        }
+      }
     })
     .catch((err) => {
       console.error("[apiKeyRuntime] warm cache error:", err.message);
