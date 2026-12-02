@@ -60,9 +60,12 @@ const setProcessing = (taskId, message = "Task is being processed") => {
 
 const safeResultJson = (value) => {
     try {
-        return JSON.stringify(value, (_key, v) => {
+        return JSON.stringify(value, (key, v) => {
             if (v instanceof Error) {
                 return { message: v.message, name: v.name, stack: v.stack };
+            }
+            if (key === "encodedImage" && typeof v === "string" && v.length > 0) {
+                return `[omitted:${v.length}]`;
             }
             return v;
         });
@@ -89,6 +92,7 @@ const extractMediaUrl = (status) => {
         "videoUrl",
         "url",
         "linkVideo",
+
     ];
 
     for (const bag of bags) {
@@ -116,8 +120,20 @@ const extractMediaUrl = (status) => {
     return "";
 };
 
+const hasEncodedMedia = (status) => {
+    if (!status || typeof status !== "object") return false;
+    const bags = [status, status.data, status.result, status.data?.data].filter(
+        (x) => x && typeof x === "object"
+    );
+    return bags.some(
+        (bag) =>
+            (typeof bag.encodedImage === "string" && bag.encodedImage.trim().length > 0) ||
+            (typeof bag.rawBytes === "string" && bag.rawBytes.trim().length > 0)
+    );
+};
+
 /**
- * success = có url ảnh/video
+ * success = có url ảnh/video hoặc encodedImage / rawBytes
  * failed  = không có url (gen xong nhưng thiếu link)
  * error   = exception / lỗi hệ thống
  */
@@ -159,6 +175,15 @@ const normalizeTaskStatus = (status, { exception = false } = {}) => {
             code: "success",
             message: status.message || "Gen success",
             data,
+        };
+    }
+
+    if (hasEncodedMedia(status)) {
+        return {
+            ...status,
+            success: true,
+            code: "success",
+            message: status.message || "Gen success",
         };
     }
 
