@@ -4,6 +4,7 @@ const setupRoutes = require('./setupRoutes');
 const veoRoutes = require('./veoRoutes');
 const adminRoutes = require('./adminRoutes');
 const v3FlowRoutes = require('./v3FlowRoutes');
+const v4FlowRoutes = require('./v4FlowRoutes');
 
 module.exports = {
   authRoutes,
@@ -12,4 +13,5 @@ module.exports = {
   veoRoutes,
   adminRoutes,
   v3FlowRoutes,
+  v4FlowRoutes,
 };
