@@ -665,6 +665,8 @@ const videoFlow = async (req, res) => {
         length_seconds = 10,
     } = req.body;
 
+    console.log("COOKIE: ", cookie)
+
     if (!accessToken || !promptText || !cookie) {
         return res.status(400).json({
             success: false,
