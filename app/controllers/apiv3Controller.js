@@ -256,11 +256,47 @@ const initTask = (taskId, userId, apiKeyId = null) => {
 
 const countProcessingV3 = () => inflightV3.size;
 
-const resolveImageRatio = (value) => value || DEFAULT_IMAGE_RATIO;
+const IMAGE_ASPECT_RATIO_ENUM = {
+    "1:1": "IMAGE_ASPECT_RATIO_SQUARE",
+    "16:9": "IMAGE_ASPECT_RATIO_LANDSCAPE",
+    "9:16": "IMAGE_ASPECT_RATIO_PORTRAIT",
+    "4:3": "IMAGE_ASPECT_RATIO_LANDSCAPE_FOUR_THREE",
+    "3:4": "IMAGE_ASPECT_RATIO_PORTRAIT_THREE_FOUR",
+    "3:2": "IMAGE_ASPECT_RATIO_LANDSCAPE_THREE_TWO",
+    "2:3": "IMAGE_ASPECT_RATIO_PORTRAIT_TWO_THREE",
+    "4:5": "IMAGE_ASPECT_RATIO_PORTRAIT_FOUR_FIVE",
+    "5:4": "IMAGE_ASPECT_RATIO_LANDSCAPE_FIVE_FOUR",
+    "21:9": "IMAGE_ASPECT_RATIO_ULTRAWIDE",
+    "1:4": "IMAGE_ASPECT_RATIO_TALL_ONE_FOUR",
+    "4:1": "IMAGE_ASPECT_RATIO_WIDE_FOUR_ONE",
+    "1:8": "IMAGE_ASPECT_RATIO_TALL_ONE_EIGHT",
+    "8:1": "IMAGE_ASPECT_RATIO_WIDE_EIGHT_ONE",
+};
+
+const IMAGE_MODEL_ALIASES = {
+    "🍌 Nano Banana Pro": "GEM_PIX_2",
+    "Nano Banana Pro": "GEM_PIX_2",
+    "🍌 Nano Banana 3": "BELUGA_THINKING_MED",
+    "Nano Banana 3": "BELUGA_THINKING_MED",
+    "🍌 Nano Banana": "BELUGA",
+    "Nano Banana": "BELUGA",
+    "Nano Banana Lite": "HARBOR_SEAL"
+    
+};
+
+const resolveImageRatio = (value) => {
+    const raw = String(value || "").trim();
+    if (!raw) return DEFAULT_IMAGE_RATIO;
+    return IMAGE_ASPECT_RATIO_ENUM[raw] || raw;
+};
 
 const resolveVideoRatio = (value) => value || DEFAULT_VIDEO_RATIO;
 
-const resolveImageModel = (value) => value || DEFAULT_IMAGE_MODEL;
+const resolveImageModel = (value) => {
+    const raw = String(value || "").trim();
+    if (!raw) return DEFAULT_IMAGE_MODEL;
+    return IMAGE_MODEL_ALIASES[raw] || raw;
+};
 
 const invokeJson = (handler, req) => new Promise((resolve, reject) => {
     let done = false;

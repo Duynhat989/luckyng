@@ -814,6 +814,7 @@
       <button type="button" class="tab" data-tab="webhooks">Webhooks</button>
       <button type="button" class="tab" data-tab="stats">Thống kê</button>
       <button type="button" class="tab" data-tab="history">Kết quả v3</button>
+      <button type="button" class="tab" data-tab="docs">Docs API</button>
     </nav>
 
     <main class="main-full">
@@ -1053,6 +1054,104 @@
                 <button type="button" class="btn btn-ghost btn-sm" id="v3ResultsNextBtn" disabled>Sau</button>
               </div>
             </div>
+          </div>
+        </section>
+      </div>
+
+      <div id="panelDocs" class="panel">
+        <section class="section">
+          <div class="section-head">
+            <h2>Tài liệu API v3 &amp; v4</h2>
+            <p>Hướng dẫn tích hợp nhanh cho client. Tất cả endpoint tạo tác vụ đều trả về bất đồng bộ <code>{ "success": true, "taskId": "..." }</code>. Poll kết quả qua <code>GET /api/v3/task?taskId=...</code> hoặc <code>GET /api/v4/task?taskId=...</code>.</p>
+          </div>
+          <div class="section-body" style="line-height:1.65;font-size:0.9375rem;">
+            <h3 style="margin-top:0">1. Xác thực (Authentication)</h3>
+            <p>Truyền API Key qua 1 trong 3 cách:</p>
+            <ul>
+              <li>Header <code>x-api-key: &lt;YOUR_API_KEY&gt;</code></li>
+              <li>Header <code>Authorization: Bearer &lt;YOUR_API_KEY&gt;</code></li>
+              <li>Header <code>Authorization: ApiKey &lt;YOUR_API_KEY&gt;</code></li>
+            </ul>
+
+            <hr style="border:none;border-top:1px solid var(--border);margin:20px 0;">
+
+            <h3>2. API v3 — Tạo ảnh, Video &amp; Upscale (<code>/api/v3</code>)</h3>
+            <ul>
+              <li><code>POST /api/v3/images/create</code> — Tạo ảnh</li>
+              <li><code>POST /api/v3/images/upscale</code> — Upscale ảnh (<code>targetResolution</code>: <code>RESOLUTION_2K</code>, <code>RESOLUTION_4K</code>)</li>
+              <li><code>POST /api/v3/videos/create</code> — Tạo video (<code>veo3Fast</code>, <code>veo3Pro</code>, <code>omniFlash</code>, <code>omniFlashV2</code>...)</li>
+              <li><code>POST /api/v3/videos/upscale</code> — Upscale video</li>
+              <li><code>GET /api/v3/task?taskId=...</code> — Kiểm tra trạng thái task</li>
+            </ul>
+
+            <h4>Model ảnh hỗ trợ (<code>imageModel</code>)</h4>
+            <ul>
+              <li><code>GEM_PIX_2</code> (hoặc <code>Nano Banana Pro</code>) — Mặc định</li>
+              <li><code>IMAGEN_3_5</code> (hoặc <code>Imagen 4</code>)</li>
+              <li><code>BELUGA_THINKING_MED</code> (hoặc <code>Nano Banana 3</code>)</li>
+              <li><code>BELUGA_THINKING_LOW</code> / <code>BELUGA_THINKING_HIGH</code></li>
+              <li><code>BELUGA</code> (hoặc <code>Nano Banana</code>)</li>
+              <li><code>HARBOR_SEAL</code> (hoặc <code>Nano Banana Lite</code>)</li>
+            </ul>
+
+            <h4>14 Tỷ lệ ảnh hỗ trợ (<code>ratio</code>)</h4>
+            <p>Có thể truyền dạng ngắn hoặc enum đầy đủ:</p>
+            <p>
+              <code>1:1</code> (<code>IMAGE_ASPECT_RATIO_SQUARE</code>),
+              <code>16:9</code> (<code>IMAGE_ASPECT_RATIO_LANDSCAPE</code>),
+              <code>9:16</code> (<code>IMAGE_ASPECT_RATIO_PORTRAIT</code>),
+              <code>4:3</code> (<code>IMAGE_ASPECT_RATIO_LANDSCAPE_FOUR_THREE</code>),
+              <code>3:4</code> (<code>IMAGE_ASPECT_RATIO_PORTRAIT_THREE_FOUR</code>),
+              <code>3:2</code> (<code>IMAGE_ASPECT_RATIO_LANDSCAPE_THREE_TWO</code>),
+              <code>2:3</code> (<code>IMAGE_ASPECT_RATIO_PORTRAIT_TWO_THREE</code>),
+              <code>4:5</code> (<code>IMAGE_ASPECT_RATIO_PORTRAIT_FOUR_FIVE</code>),
+              <code>5:4</code> (<code>IMAGE_ASPECT_RATIO_LANDSCAPE_FIVE_FOUR</code>),
+              <code>21:9</code> (<code>IMAGE_ASPECT_RATIO_ULTRAWIDE</code>),
+              <code>1:4</code> (<code>IMAGE_ASPECT_RATIO_TALL_ONE_FOUR</code>),
+              <code>4:1</code> (<code>IMAGE_ASPECT_RATIO_WIDE_FOUR_ONE</code>),
+              <code>1:8</code> (<code>IMAGE_ASPECT_RATIO_TALL_ONE_EIGHT</code>),
+              <code>8:1</code> (<code>IMAGE_ASPECT_RATIO_WIDE_EIGHT_ONE</code>).
+            </p>
+
+            <h4>Ví dụ cURL — Tạo ảnh v3</h4>
+            <pre style="background:#0f172a;color:#e2e8f0;padding:14px;border-radius:8px;overflow:auto;font-size:0.8125rem;">curl --location 'https://&lt;DOMAIN&gt;/api/v3/images/create' \
+  --header 'x-api-key: YOUR_API_KEY' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "accessToken": "YOUR_FLOW_ACCESS_TOKEN",
+    "promptText": "A cinematic futuristic city at night",
+    "imageModel": "GEM_PIX_2",
+    "ratio": "16:9",
+    "imageUrls": []
+  }'</pre>
+
+            <hr style="border:none;border-top:1px solid var(--border);margin:20px 0;">
+
+            <h3>3. API v4 — Nano Banana 3: Image, Layers &amp; Region Edit (<code>/api/v4</code>)</h3>
+            <ul>
+              <li><code>POST /api/v4/images/create</code> — Tạo ảnh bằng Nano Banana 3 (hỗ trợ tối đa 14 ảnh tham chiếu qua <code>imageUrls</code> / <code>referenceImageMediaIds</code>, <code>thinkingLevel</code>: <code>none</code> | <code>low</code> | <code>medium</code> | <code>high</code>)</li>
+              <li><code>POST /api/v4/images/layers</code> — Tách ảnh nguồn (<code>mediaId</code>) thành 2 lớp: Nền (Background) &amp; Vật thể chính (Foreground)</li>
+              <li><code>POST /api/v4/images/edit</code> — Chỉnh sửa ảnh gốc, sửa layer hoặc sửa theo vùng chọn (<code>maskImageUrl</code>)</li>
+              <li><code>POST /api/v4/images/upscale</code> — Upscale ảnh</li>
+              <li><code>GET /api/v4/task?taskId=...</code> — Kiểm tra trạng thái task v4</li>
+            </ul>
+
+            <h4>Model hỗ trợ trên v4</h4>
+            <ul>
+              <li><code>BELUGA_THINKING_MED</code> (mặc định), <code>BELUGA_THINKING_LOW</code>, <code>BELUGA_THINKING_HIGH</code>, <code>BELUGA</code></li>
+            </ul>
+
+            <h4>Ví dụ cURL — Tách lớp ảnh v4</h4>
+            <pre style="background:#0f172a;color:#e2e8f0;padding:14px;border-radius:8px;overflow:auto;font-size:0.8125rem;">curl --location 'https://&lt;DOMAIN&gt;/api/v4/images/layers' \
+  --header 'Authorization: Bearer YOUR_API_KEY' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "accessToken": "YOUR_FLOW_ACCESS_TOKEN",
+    "mediaId": "MEDIA_ID_FROM_CREATE",
+    "projectId": "PROJECT_ID_FROM_CREATE",
+    "prompt": "Tách nền và nhân vật",
+    "ratio": "16:9"
+  }'</pre>
           </div>
         </section>
       </div>
