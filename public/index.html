@@ -1037,6 +1037,14 @@
                   <option value="error">error</option>
                 </select>
               </div>
+              <div class="field">
+                <label for="v3MediaTypeFilter">Loại</label>
+                <select id="v3MediaTypeFilter">
+                  <option value="">Tất cả</option>
+                  <option value="image">Ảnh</option>
+                  <option value="video">Video</option>
+                </select>
+              </div>
               <div class="field field-inline">
                 <label>&nbsp;</label>
                 <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -1841,6 +1849,7 @@
       const from = document.getElementById("v3From")?.value || todayLocal();
       const to = document.getElementById("v3To")?.value || todayLocal();
       const status = document.getElementById("v3StatusFilter")?.value || "";
+      const mediaType = document.getElementById("v3MediaTypeFilter")?.value || "";
       const apiKeyId = document.getElementById("v3ApiKeyFilter")?.value || "";
       v3ResultsPage = Math.max(1, page);
       if (showLoader) wrap.innerHTML = skeletonHtml();
@@ -1852,6 +1861,7 @@
           pageSize: String(V3_RESULTS_PAGE_SIZE),
         });
         if (status) q.set("status", status);
+        if (mediaType) q.set("mediaType", mediaType);
         if (apiKeyId) q.set("apiKeyId", apiKeyId);
         const res = await api("/api/admin/stats/v3-results?" + q);
         const rows = res.data || [];
@@ -1863,7 +1873,9 @@
             <div class="hope-card highlight"><div class="label">Tổng</div><div class="value">${formatNum(summary.total || 0)}</div></div>
             <div class="hope-card"><div class="label">Success</div><div class="value">${formatNum(summary.success || 0)}</div></div>
             <div class="hope-card"><div class="label">Failed</div><div class="value">${formatNum(summary.failed || 0)}</div></div>
-            <div class="hope-card"><div class="label">Error</div><div class="value">${formatNum(summary.error || 0)}</div></div>`;
+            <div class="hope-card"><div class="label">Error</div><div class="value">${formatNum(summary.error || 0)}</div></div>
+            <div class="hope-card"><div class="label">Ảnh</div><div class="value">${formatNum(summary.image || 0)}</div></div>
+            <div class="hope-card"><div class="label">Video</div><div class="value">${formatNum(summary.video || 0)}</div></div>`;
         }
         updateV3ResultsPager(pagination);
         v3ResultStore.clear();
@@ -1872,7 +1884,7 @@
           return;
         }
         let html = `<table class="content-animate"><thead><tr>
-          <th>Thời gian</th><th>API key ID</th><th>Status</th><th>Task ID</th><th>Result (JSON)</th>
+          <th>Thời gian</th><th>API key ID</th><th>Loại</th><th>Status</th><th>Task ID</th><th>Result (JSON)</th>
         </tr></thead><tbody>`;
         rows.forEach((r, i) => {
           const id = String(r.id ?? i);
@@ -1881,9 +1893,11 @@
           const preview = previewV3ResultJson(r.result);
           const keyIdText = r.apiKeyId != null ? String(r.apiKeyId) : "—";
           const keyLabel = r.apiKey && r.apiKey.label ? r.apiKey.label : "";
+          const mediaLabel = r.mediaType === "image" ? "Ảnh" : r.mediaType === "video" ? "Video" : "—";
           html += `<tr class="row-animate" style="animation-delay:${Math.min(i * 30, 300)}ms">
             <td>${escapeHtml(time)}</td>
             <td title="${escapeHtml(keyIdText + (keyLabel ? " · " + keyLabel : ""))}"><strong>${escapeHtml(keyIdText)}</strong>${keyLabel ? `<div class="muted" style="font-size:0.75rem">${escapeHtml(keyLabel)}</div>` : ""}</td>
+            <td>${escapeHtml(mediaLabel)}</td>
             <td>${statusBadge(r.status)}</td>
             <td class="key-cell" title="${escapeHtml(r.taskId)}">${escapeHtml(r.taskId)}</td>
             <td><div class="json-cell" data-v3-result-id="${escapeHtml(id)}" title="Click để xem JSON">${escapeHtml(preview)}</div></td>
@@ -1906,9 +1920,11 @@
       const from = document.getElementById("v3From")?.value || todayLocal();
       const to = document.getElementById("v3To")?.value || todayLocal();
       const status = document.getElementById("v3StatusFilter")?.value || "";
+      const mediaType = document.getElementById("v3MediaTypeFilter")?.value || "";
       const apiKeyId = document.getElementById("v3ApiKeyFilter")?.value || "";
       const q = new URLSearchParams({ from, to });
       if (status) q.set("status", status);
+      if (mediaType) q.set("mediaType", mediaType);
       if (apiKeyId) q.set("apiKeyId", apiKeyId);
       return q;
     }
@@ -1964,6 +1980,10 @@
       loadV3Results(true, v3ResultsPage + 1);
     });
     document.getElementById("v3StatusFilter")?.addEventListener("change", () => {
+      v3ResultsPage = 1;
+      loadV3Results(true, 1);
+    });
+    document.getElementById("v3MediaTypeFilter")?.addEventListener("change", () => {
       v3ResultsPage = 1;
       loadV3Results(true, 1);
     });

@@ -23,6 +23,11 @@ const V3TaskResult = sequelize.define(
       type: DataTypes.ENUM("success", "failed", "error"),
       allowNull: false,
     },
+    mediaType: {
+      type: DataTypes.STRING(16),
+      allowNull: true,
+      comment: "image | video",
+    },
   },
   {
     tableName: "v3TaskResults",
@@ -30,6 +35,7 @@ const V3TaskResult = sequelize.define(
       { fields: ["taskId"] },
       { fields: ["apiKeyId", "createdAt"] },
       { fields: ["status", "createdAt"] },
+      { fields: ["mediaType", "createdAt"] },
       { fields: ["createdAt"] },
     ],
   }

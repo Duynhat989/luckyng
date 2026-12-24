@@ -212,6 +212,7 @@ const saveV3TaskResult = (taskId, status) => {
                 taskId,
                 apiKeyId: meta.apiKeyId || null,
                 status: status.code,
+                mediaType: meta.mediaType || null,
                 result: safeResultJson(status),
             });
         })
@@ -248,9 +249,9 @@ const setTask = (taskId, status, options = {}) => {
     }
 };
 
-const initTask = (taskId, userId, apiKeyId = null) => {
+const initTask = (taskId, userId, apiKeyId = null, mediaType = null) => {
     countTasksV3 += 1;
-    taskMeta.set(taskId, { userId, apiKeyId: apiKeyId || null });
+    taskMeta.set(taskId, { userId, apiKeyId: apiKeyId || null, mediaType: mediaType || null });
     setProcessing(taskId);
 };
 
@@ -547,7 +548,7 @@ const imageFlow = async (req, res) => {
 
     try {
         const nanoToken = req.user.token;
-        initTask(taskId, req.user.id, req.apiKey?.id);
+        initTask(taskId, req.user.id, req.apiKey?.id, "image");
         if (req.enterprise) req.enterprise.taskId = taskId;
         if (req.enterprise?.bindTask) req.enterprise.bindTask(taskId);
 
@@ -644,7 +645,7 @@ const upscaleImageFlow = async (req, res) => {
 
     try {
         const nanoToken = req.user.token;
-        initTask(taskId, req.user.id, req.apiKey?.id);
+        initTask(taskId, req.user.id, req.apiKey?.id, "image");
         if (req.enterprise) req.enterprise.taskId = taskId;
         if (req.enterprise?.bindTask) req.enterprise.bindTask(taskId);
 
@@ -741,7 +742,7 @@ const videoFlow = async (req, res) => {
 
     try {
         const nanoToken = req.user.token;
-        initTask(taskId, req.user.id, req.apiKey?.id);
+        initTask(taskId, req.user.id, req.apiKey?.id, "video");
         if (req.enterprise) req.enterprise.taskId = taskId;
         if (req.enterprise?.bindTask) req.enterprise.bindTask(taskId);
 
@@ -853,7 +854,7 @@ const upscaleVideoFlow = async (req, res) => {
 
     try {
         const nanoToken = req.user.token;
-        initTask(taskId, req.user.id, req.apiKey?.id);
+        initTask(taskId, req.user.id, req.apiKey?.id, "video");
         if (req.enterprise) req.enterprise.taskId = taskId;
         if (req.enterprise?.bindTask) req.enterprise.bindTask(taskId);
 

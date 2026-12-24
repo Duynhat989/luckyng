@@ -31,6 +31,11 @@ function buildV3ResultsWhere(query = {}) {
     where.status = statusFilter;
   }
 
+  const mediaTypeFilter = String(query.mediaType || "").trim().toLowerCase();
+  if (["image", "video"].includes(mediaTypeFilter)) {
+    where.mediaType = mediaTypeFilter;
+  }
+
   const keyId = parseInt(query.apiKeyId, 10);
   if (Number.isFinite(keyId) && keyId > 0) {
     where.apiKeyId = keyId;
@@ -41,6 +46,7 @@ function buildV3ResultsWhere(query = {}) {
     dateFrom,
     dateTo,
     statusFilter: statusFilter || null,
+    mediaTypeFilter: mediaTypeFilter || null,
     keyId: Number.isFinite(keyId) && keyId > 0 ? keyId : null,
   };
 }
@@ -561,17 +567,17 @@ exports.statsV3Results = async (req, res) => {
     await ensureV3TaskResultSchema();
 
     const { page = "1", pageSize = "20" } = req.query;
-    const { where, dateFrom, dateTo, statusFilter, keyId } = buildV3ResultsWhere(req.query);
+    const { where, dateFrom, dateTo, statusFilter, mediaTypeFilter, keyId } = buildV3ResultsWhere(req.query);
     const take = Math.min(100, Math.max(1, parseInt(pageSize, 10) || 20));
     const currentPage = Math.max(1, parseInt(page, 10) || 1);
     const offset = (currentPage - 1) * take;
 
     const summaryWhere = { ...where };
 
-    const [result, byStatus] = await Promise.all([
+    const [result, byStatus, byMediaType] = await Promise.all([
       V3TaskResult.findAndCountAll({
         where,
-        attributes: ["id", "taskId", "apiKeyId", "status", "result", "createdAt"],
+        attributes: ["id", "taskId", "apiKeyId", "status", "mediaType", "result", "createdAt"],
         order: [["createdAt", "DESC"]],
         limit: take,
         offset,
@@ -580,6 +586,12 @@ exports.statsV3Results = async (req, res) => {
         where: summaryWhere,
         attributes: ["status", [fn("COUNT", col("id")), "count"]],
         group: ["status"],
+        raw: true,
+      }),
+      V3TaskResult.findAll({
+        where: summaryWhere,
+        attributes: ["mediaType", [fn("COUNT", col("id")), "count"]],
+        group: ["mediaType"],
         raw: true,
       }),
     ]);
@@ -605,12 +617,17 @@ exports.statsV3Results = async (req, res) => {
       return plain;
     });
 
-    const summary = { success: 0, failed: 0, error: 0, total: 0 };
+    const summary = { success: 0, failed: 0, error: 0, total: 0, image: 0, video: 0 };
     for (const row of byStatus) {
       const key = row.status;
       const count = parseInt(row.count, 10) || 0;
       if (summary[key] !== undefined) summary[key] = count;
       summary.total += count;
+    }
+    for (const row of byMediaType) {
+      const mt = row.mediaType;
+      const count = parseInt(row.count, 10) || 0;
+      if (mt === "image" || mt === "video") summary[mt] = count;
     }
 
     const total = result.count || 0;
@@ -632,6 +649,7 @@ exports.statsV3Results = async (req, res) => {
       filter: {
         apiKeyId: keyId,
         status: statusFilter,
+        mediaType: mediaTypeFilter,
       },
     });
   } catch (err) {
@@ -658,7 +676,7 @@ exports.exportV3ResultsExcel = async (req, res) => {
 
     const rows = await V3TaskResult.findAll({
       where,
-      attributes: ["id", "taskId", "apiKeyId", "status", "result", "createdAt"],
+      attributes: ["id", "taskId", "apiKeyId", "status", "mediaType", "result", "createdAt"],
       order: [["createdAt", "DESC"]],
     });
 
@@ -693,6 +711,7 @@ exports.exportV3ResultsExcel = async (req, res) => {
         ApiKeyLabel: key?.label || "",
         ApiKeyValue: key?.keyValue || "",
         Status: plain.status || "",
+        MediaType: plain.mediaType || "",
         TaskId: plain.taskId || "",
         Message: parsed.message || "",
         MediaUrl: parsed.mediaUrl || "",
